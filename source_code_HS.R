@@ -33,7 +33,11 @@ split_vector <- function(p, nparts) {
   list(parts = parts, sizes = sizes)
 }
 
-simulate_survival_data <- function(n, p, s, beta.true, gamma, plot_km = TRUE) {
+simulate_survival_data <- function(n, p, s, beta.true, gamma, censoring_rate = 0.25, plot_km = TRUE) {
+  if (length(censoring_rate) != 1L || !is.finite(censoring_rate) ||
+      censoring_rate <= 0 || censoring_rate >= 1) {
+    stop("censoring_rate must be a single number strictly between 0 and 1")
+  }
   p2 <- s * p
 
   Sigma <- matrix(0, ncol = p, nrow = p)
@@ -58,7 +62,16 @@ simulate_survival_data <- function(n, p, s, beta.true, gamma, plot_km = TRUE) {
   myshape= s*p/10 # for p=5000
 }
   myt <- (-log(1 - runif(n)) / exp(eta))^(1 / myshape)
-  myc <- quantile(myt, prob = c(0.8, 0.9))
+
+  censoring_width <- 0.10
+  censor_q_low <- max(0.01, 1 - censoring_rate - censoring_width / 2)
+  censor_q_high <- min(0.99, 1 - censoring_rate + censoring_width / 2)
+
+  if (censor_q_low >= censor_q_high) {
+    stop("censoring_rate is too close to 0 or 1 for the current censoring mechanism")
+  }
+
+  myc <- quantile(myt, prob = c(censor_q_low, censor_q_high))
   CT <- runif(n, myc[1], myc[2])
 
   myv <- pmin(myt, CT)
@@ -682,6 +695,3 @@ F1 <- ifelse((2*TP+FP+FN)==0,
              2*TP/(2*TP+FP+FN))
 return(list(FDR=FDR, FNR=FNR, F1=F1))
 }
-
-
-

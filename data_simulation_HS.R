@@ -5,19 +5,19 @@ source("source_code_HS.R")
 nnrep=1
 store.our=store.lasso=rep(0, nnrep)
 #for( numrep in 1:nnrep){
-numrep=100 
+numrep=201 
 set.seed(numrep)
 print(paste("Running seed", numrep))
 
 n <- 600
 p <- 1000
-s <- 0.05
+s <- 0.01
 p2 <- s * p
 p1 <- floor(p2 / 2)
 
 beta.true <- rep(0, p)
-beta.true[1:p1] <- seq(0.2, 0.69, length = p1)
-beta.true[(1 + p1):p2] <- -seq(0.2, 0.69, length = (p2 - p1))
+beta.true[1:p1] <- seq(0.1, 1, length = p1)
+beta.true[(1 + p1):p2] <- -seq(0.1, 1, length = (p2 - p1))
 
 gamma <- c(-0.5, 0.5)
 true.idx <- which(beta.true != 0)
@@ -94,18 +94,6 @@ cat("Feature selection metrics using LASSO:",
     ", FNR =", lasso.selection$FNR,
     ", F1 =", lasso.selection$F1,
     "\n")
-###########
-###########
-anewdata <- data.frame(V=mydata$V,lambda=mytheta$lambda)
-anewdata=anewdata[order(anewdata$V), ]
-sigmahat=(sum(c(anewdata$V[1:n]-c(0, anewdata$V[1:(n-1)]))*anewdata$lambda))^0.5
-threshold=sigmahat*sqrt(log(p)/sum(mydata$delta));
-selected=which(abs(mytheta$allpara[1:p])>threshold)
-our.selection.HS1=feature_selection(selected, beta.true)
-cat("Feature selection metrics using HS1:",
-    "FDR =", our.selection.HS1$FDR,
-    ", FNR =", our.selection.HS1$FNR,
-    ", F1 =", our.selection.HS1$F1, "\n")
 ############
 theta.abs <- abs(mytheta$allpara[1:p])
 set.seed(123)
@@ -115,11 +103,8 @@ zero.cluster <- as.numeric(names(which.min(cluster.means)))
 nonzero.cluster <- as.numeric(names(which.max(cluster.means)))
 selected <- which(km$cluster == nonzero.cluster)
 
-our.selection.HS2 <- feature_selection(selected, beta.true)
-cat("Feature selection metrics using HS2:",
-    "FDR =", our.selection.HS2$FDR,
-    ", FNR =", our.selection.HS2$FNR,
-    ", F1 =", our.selection.HS2$F1, "\n")
-
-
-
+our.selection.HS <- feature_selection(selected, beta.true)
+cat("Feature selection metrics using HS:",
+    "FDR =", our.selection.HS$FDR,
+    ", FNR =", our.selection.HS$FNR,
+    ", F1 =", our.selection.HS$F1, "\n")
